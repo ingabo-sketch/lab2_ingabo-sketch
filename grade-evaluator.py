@@ -144,6 +144,79 @@ def validate_weights(data):
     return False
 
 
+def category_percent(data, group):
+    earned = 0.0
+    total_weight = 0.0
+
+    for item in data:
+        if item["group"] == group:
+            earned += item["score"] * item["weight"]
+            total_weight += item["weight"]
+
+    return earned / total_weight
+
+
+def final_grade(data):
+    total = 0.0
+
+    for item in data:
+        total += item["score"] * item["weight"] / 100
+
+    return total
+
+
+def resubmission_targets(data):
+    failed = []
+
+    for item in data:
+        if item["group"] == "Formative" and item["score"] < 50:
+            failed.append(item)
+
+    if not failed:
+        return []
+
+    highest = failed[0]["weight"]
+    for item in failed:
+        if item["weight"] > highest:
+            highest = item["weight"]
+
+    chosen = []
+    for item in failed:
+        if math.isclose(item["weight"], highest, abs_tol=1e-6):
+            chosen.append(item)
+
+    return chosen
+
+
+def report_result(data):
+    total = final_grade(data)
+    gpa = (total / 100) * 5.0
+    formative = category_percent(data, "Formative")
+    summative = category_percent(data, "Summative")
+
+    print(f"Final grade: {total:.2f}%")
+    print(f"GPA: {gpa:.2f}")
+    print(f"Formative: {formative:.2f}%")
+    print(f"Summative: {summative:.2f}%")
+
+    if formative >= 50 and summative >= 50:
+        print("Status: PASSED")
+    else:
+        print("Status: FAILED")
+
+    targets = resubmission_targets(data)
+    if not targets:
+        print("Resubmission: none. Every formative assignment is at least 50%.")
+        return
+
+    print("Resubmission: failed formative assignment(s) with the highest weight:")
+    for item in targets:
+        print(
+            f"  - {item['assignment']} "
+            f"(score {item['score']:g}, weight {item['weight']:g})"
+        )
+
+
 def evaluate_grades(data):
     print("\n--- Processing Grades ---")
 
@@ -152,6 +225,8 @@ def evaluate_grades(data):
 
     if not validate_weights(data):
         return
+
+    report_result(data)
 
 
 if __name__ == "__main__":
