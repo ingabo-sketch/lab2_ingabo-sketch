@@ -106,10 +106,51 @@ def validate_scores(data):
     return True
 
 
+def validate_weights(data):
+    formative = 0.0
+    summative = 0.0
+
+    for item in data:
+        weight = item["weight"]
+        group = item["group"]
+
+        if not math.isfinite(weight) or weight <= 0:
+            print(f"Error: {item['assignment']} has an invalid weight ({weight:g}).")
+            print("Each weight must be a number greater than 0.")
+            return False
+
+        if group == "Formative":
+            formative += weight
+        elif group == "Summative":
+            summative += weight
+        else:
+            print(f"Error: {item['assignment']} has an unknown group '{group}'.")
+            print("Use Formative or Summative.")
+            return False
+
+    total = formative + summative
+    formative_ok = math.isclose(formative, 60, abs_tol=1e-6)
+    summative_ok = math.isclose(summative, 40, abs_tol=1e-6)
+    total_ok = math.isclose(total, 100, abs_tol=1e-6)
+
+    if formative_ok and summative_ok and total_ok:
+        print("Weight check passed: formative 60, summative 40, total 100.")
+        return True
+
+    print("Error: Assignment weights are not valid.")
+    print(f"  Formative total: {formative:g} (expected 60).")
+    print(f"  Summative total: {summative:g} (expected 40).")
+    print(f"  Overall total: {total:g} (expected 100).")
+    return False
+
+
 def evaluate_grades(data):
     print("\n--- Processing Grades ---")
 
     if not validate_scores(data):
+        return
+
+    if not validate_weights(data):
         return
 
 
